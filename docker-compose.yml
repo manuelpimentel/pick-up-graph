@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pickupgraph
+    # Port intentionally not published — the app reaches it over the compose network,
+    # so this won't clash with any Postgres already running on the host's :5432.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d pickupgraph']
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    # .env supplies the WhatsApp/didit secrets; DATABASE_URL below overrides the .env value
+    # so the app targets the compose db service rather than localhost.
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/pickupgraph
+      PORT: 3000
+    ports:
+      - '3000:3000'
